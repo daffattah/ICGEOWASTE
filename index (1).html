@@ -1,0 +1,3167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoWaste ICG — Sistem Manajemen Sampah</title>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const SUPABASE_URL = "https://shorpqriefpoatruoalx.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_PfXzJW-vF1_CNxNXs4-wKA_GK3FH3Fs";
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    async function testSupabaseConnection() {
+        const { data, error } = await supabaseClient
+            .from("waste_entries")
+            .select("id")
+            .limit(1);
+
+        if (error) {
+            console.error("Supabase ERROR:", error);
+            alert("❌ Supabase belum terhubung:\n" + error.message);
+            return;
+        }
+
+        console.log("Supabase berhasil terhubung:", data);
+        alert("✅ Supabase berhasil terhubung!");
+    }
+
+    testSupabaseConnection();
+</script>
+
+
+<style>
+    .login-modal{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:5000;
+    background:rgba(0,0,0,.55);
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+.login-modal.active{
+    display:flex;
+}
+
+.login-card{
+    position:relative;
+    width:100%;
+    max-width:400px;
+    background:white;
+    border-radius:16px;
+    padding:28px;
+    box-shadow:0 20px 50px rgba(0,0,0,.25);
+}
+
+.login-card h2{
+    margin:8px 0;
+    color:var(--green-dark);
+}
+
+.login-card > p{
+    margin:0 0 20px;
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.5;
+}
+
+.login-card input{
+    width:100%;
+    box-sizing:border-box;
+    padding:11px 12px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    margin-bottom:14px;
+    font:inherit;
+}
+
+.login-card input:focus{
+    outline:none;
+    border-color:var(--green);
+    box-shadow:0 0 0 3px rgba(47,107,62,.08);
+}
+
+.login-icon{
+    font-size:32px;
+}
+
+.login-close{
+    position:absolute;
+    right:15px;
+    top:12px;
+    border:0;
+    background:transparent;
+    font-size:26px;
+    cursor:pointer;
+    color:var(--muted);
+}
+    .header-right{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.auth-btn{
+    border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.10);
+    color:white;
+    padding:9px 14px;
+    border-radius:999px;
+    cursor:pointer;
+    font-size:13px;
+    transition:.2s;
+    white-space:nowrap;
+}
+
+.auth-btn:hover{
+    background:rgba(255,255,255,.20);
+}
+
+.auth-btn.logged-in{
+    background:white;
+    color:var(--green-dark);
+    font-weight:bold;
+}
+:root{
+    --bg:#f4f7f2;
+    --surface:#fff;
+    --border:#dfe5dc;
+    --text:#20261d;
+    --muted:#687166;
+    --green:#2f6b3e;
+    --green-dark:#204a2b;
+    --green-soft:#e7f0e3;
+    --organik:#2f9e44;
+    --nonorganik:#2471a3;
+    --b3:#d6483a;
+    --yellow:#e8a723;
+    --red:#d6483a;
+    --radius:14px;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+
+body{
+    margin:0;
+    font-family:Arial,Helvetica,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+}
+
+header{
+    position:sticky;
+    top:0;
+    z-index:1000;
+    background:var(--green-dark);
+    color:white;
+    padding:14px 25px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    box-shadow:0 3px 10px rgba(0,0,0,.15);
+}
+
+.brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:19px;
+    font-weight:bold;
+}
+
+.brand-icon{font-size:25px}
+
+.tabs{
+    display:flex;
+    gap:7px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+}
+
+.tabs button{
+    border:1px solid rgba(255,255,255,.25);
+    background:transparent;
+    color:white;
+    padding:9px 14px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:.2s;
+    font-size:13px;
+}
+
+.tabs button:hover{background:rgba(255,255,255,.15)}
+
+.tabs button.active{
+    background:white;
+    color:var(--green-dark);
+    font-weight:bold;
+}
+
+main{
+    max-width:1200px;
+    margin:auto;
+    padding:28px 20px 60px;
+}
+
+.view{display:none}
+.view.active{display:block}
+
+.page-head{margin-bottom:22px}
+.page-head h1{
+    margin:0 0 5px;
+    color:var(--green-dark);
+    font-size:24px;
+}
+.page-head p{
+    margin:0;
+    color:var(--muted);
+    font-size:14px;
+}
+
+.card{
+    background:white;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.03);
+}
+
+.grid{display:grid;gap:16px}
+.cols-2{grid-template-columns:repeat(2,1fr)}
+.cols-3{grid-template-columns:repeat(3,1fr)}
+
+.entry{max-width:550px;margin:auto}
+
+.field-label{
+    display:block;
+    font-size:13px;
+    font-weight:bold;
+    margin:16px 0 6px;
+}
+.field-label:first-child{margin-top:0}
+
+select,input[type=number],textarea{
+    width:100%;
+    padding:11px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    font-size:14px;
+    background:white;
+}
+
+select:focus,input:focus,textarea:focus{
+    outline:2px solid var(--green);
+    outline-offset:1px;
+}
+
+.category-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+}
+
+.category-btn{
+    border:2px solid var(--border);
+    background:white;
+    border-radius:11px;
+    padding:14px 8px;
+    cursor:pointer;
+    font-weight:bold;
+    transition:.2s;
+}
+
+.category-btn:hover{transform:translateY(-2px)}
+
+.category-btn.selected{
+    background:var(--green);
+    border-color:var(--green);
+    color:white !important;
+}
+
+.category-icon{
+    display:block;
+    font-size:26px;
+    margin-bottom:5px;
+}
+
+.category-btn[data-category="organik"]{color:var(--organik)}
+.category-btn[data-category="nonorganik"]{color:var(--nonorganik)}
+.category-btn[data-category="b3"]{color:var(--b3)}
+
+.helper{color:var(--muted);font-size:12px}
+
+.checkbox-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:16px;
+    font-size:14px;
+}
+
+.submit-btn{
+    width:100%;
+    border:none;
+    background:var(--green);
+    color:white;
+    padding:13px;
+    border-radius:10px;
+    font-weight:bold;
+    cursor:pointer;
+    margin-top:20px;
+    font-size:14px;
+}
+.submit-btn:hover{background:var(--green-dark)}
+
+.form-msg{
+    text-align:center;
+    min-height:20px;
+    font-size:13px;
+    margin-top:12px;
+}
+.success{color:var(--organik)}
+.error{color:var(--red)}
+
+.info-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:14px;
+    margin-top:18px;
+}
+
+.info-box{
+    background:white;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:16px;
+    text-align:center;
+}
+
+.info-icon{font-size:30px;margin-bottom:5px}
+.info-box strong{display:block;margin-bottom:4px}
+.info-box span{color:var(--muted);font-size:12px}
+
+/* ================= MAP ================= */
+
+.map-card{
+    padding:14px;
+    overflow:hidden;
+}
+
+.map-tools{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+}
+
+.map-btn{
+    border:1px solid var(--border);
+    background:white;
+    padding:8px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:13px;
+}
+
+.map-btn:hover{background:var(--green-soft)}
+
+.map-info{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+    margin-bottom:12px;
+}
+
+.map-info span{
+    background:var(--green-soft);
+    color:var(--green-dark);
+    padding:7px 10px;
+    border-radius:8px;
+    font-size:12px;
+}
+
+#map{
+    width:100%;
+    height:650px;
+    border-radius:14px;
+    overflow:hidden;
+    border:1px solid var(--border);
+    background:#e9eee7;
+}
+
+/* Marker zona */
+.zone-marker{
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:white;
+    font-size:20px;
+    font-weight:bold;
+    border:3px solid white;
+    box-shadow:0 2px 8px rgba(0,0,0,.35);
+}
+
+.zone-label{
+    background:white;
+    border:1px solid #d8ddd5;
+    border-radius:7px;
+    padding:3px 6px;
+    font-size:10px;
+    font-weight:bold;
+    color:#263326;
+    box-shadow:0 2px 5px rgba(0,0,0,.15);
+    white-space:nowrap;
+}
+
+.leaflet-tooltip.zone-label{
+    border:0;
+}
+
+.leaflet-container{
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+.leaflet-control-layers{
+    border-radius:10px !important;
+    box-shadow:0 2px 8px rgba(0,0,0,.18) !important;
+}
+
+/* Legend */
+.legend{
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+    background:white;
+    border:1px solid var(--border);
+    padding:11px 15px;
+    border-radius:11px;
+    margin-bottom:12px;
+    font-size:13px;
+}
+
+.dot{
+    display:inline-block;
+    width:11px;
+    height:11px;
+    border-radius:50%;
+    margin-right:5px;
+}
+
+.zone-list{margin-top:18px}
+
+.zone-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:white;
+    border:1px solid var(--border);
+    padding:14px;
+    border-radius:10px;
+    margin-bottom:8px;
+    cursor:pointer;
+    transition:.15s;
+}
+
+.zone-row:hover{
+    transform:translateX(3px);
+    border-color:var(--green);
+}
+
+.zone-name{font-weight:bold;font-size:14px}
+.zone-sub{color:var(--muted);font-size:12px;margin-top:3px}
+
+.badge{
+    padding:5px 10px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:bold;
+}
+
+.badge.hijau{background:#e6f6e9;color:#1f7a34}
+.badge.kuning{background:#fdf1dc;color:#a06a05}
+.badge.merah{background:#fbe7e4;color:#a3281b}
+
+.cat-badge{
+    display:inline-block;
+    padding:4px 8px;
+    border-radius:999px;
+    font-size:10px;
+    font-weight:bold;
+    margin:2px;
+}
+
+.cat-organik{background:#e6f6e9;color:#1f7a34}
+.cat-nonorganik{background:#e6f0fa;color:#2471a3}
+.cat-b3{background:#fbe7e4;color:#a3281b}
+
+.data-manage{margin-top:18px}
+.data-table-wrap{overflow-x:auto}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+
+.data-controls{
+    display:grid;
+    grid-template-columns:2fr 1fr 1fr 1fr 1fr;
+    gap:10px;
+    margin:14px 0;
+}
+.data-controls input,.data-controls select{
+    width:100%;
+    box-sizing:border-box;
+    padding:9px 10px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:white;
+    font:inherit;
+}
+.data-controls input:focus,.data-controls select:focus{
+    outline:none;
+    border-color:var(--green);
+    box-shadow:0 0 0 3px rgba(47,107,62,.08);
+}
+.manage-summary{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin:8px 0 12px;
+    font-size:12px;
+    color:var(--muted);
+}
+.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+.sortable:hover{background:#eef5ec!important}
+.sort-indicator{font-size:10px;margin-left:3px}
+.danger-btn{
+    border:1px solid #e6b5ae;
+    color:#a3281b;
+    background:white;
+    padding:7px 10px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:12px;
+}
+.danger-btn:hover{background:#fbe7e4}
+@media(max-width:900px){.data-controls{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.data-controls{grid-template-columns:1fr}.manage-summary{align-items:flex-start;flex-direction:column}}
+
+.data-table th,.data-table td{padding:10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+.data-table th{background:var(--green-soft);color:var(--green-dark)}
+.data-table tr:hover td{background:#fafcf9}
+.action-btn{border:1px solid var(--border);background:white;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:12px;margin:2px}
+.action-btn.edit{color:var(--green-dark);border-color:var(--green)}
+.action-btn.delete{color:#a3281b;border-color:#e6b5ae}
+.action-btn:hover{background:var(--green-soft)}
+.edit-panel{display:none;margin-top:14px;padding:16px;background:#f8faf7;border:1px solid var(--border);border-radius:12px}
+.edit-panel.active{display:block}
+.edit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.edit-actions{display:flex;gap:8px;margin-top:14px}
+.small-label{display:block;font-size:12px;font-weight:bold;margin-bottom:5px}
+@media(max-width:700px){.edit-grid{grid-template-columns:1fr}.data-table{font-size:12px}}
+
+.rec-card{border-left:5px solid var(--green)}
+.rec-title{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:12px;
+}
+.rec-title h3{margin:0;font-size:15px}
+.rec-action{
+    border-left:3px solid var(--green);
+    padding-left:10px;
+    margin-top:10px;
+}
+.rec-action strong{font-size:13px}
+.rec-action p{
+    margin:3px 0 0;
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.5;
+}
+.empty{color:var(--muted);font-size:13px}
+
+.metric{
+    background:var(--green-soft);
+    border-radius:12px;
+    padding:16px;
+}
+.metric-label{color:var(--muted);font-size:12px}
+.metric-value{
+    color:var(--green-dark);
+    font-size:24px;
+    font-weight:bold;
+    margin-top:3px;
+}
+
+.chart-container{position:relative;height:300px}
+
+footer{
+    text-align:center;
+    padding:20px;
+    color:var(--muted);
+    font-size:12px;
+}
+
+@media(max-width:850px){
+    header{
+        flex-direction:column;
+        gap:12px;
+        align-items:flex-start;
+    }
+    .tabs{
+        width:100%;
+        justify-content:flex-start;
+    }
+    .cols-2,.cols-3{grid-template-columns:1fr}
+    .info-grid{grid-template-columns:1fr}
+    #map{height:560px}
+}
+
+@media(max-width:550px){
+    main{padding:20px 12px 40px}
+    .category-grid{grid-template-columns:1fr}
+    #map{height:480px}
+    .tabs button{font-size:11px;padding:7px 9px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">
+        <span class="brand-icon">🌿</span>
+        <span>GeoWaste ICG</span>
+    </div>
+
+    <div class="header-right">
+
+        <nav class="tabs" id="tabs">
+            <button class="active" data-view="input">⚖️ Input Timbangan</button>
+            <button data-view="dashboard">🗺️ Peta Digital</button>
+            <button data-view="rekomendasi">🤖 Rekomendasi</button>
+            <button data-view="evaluasi">📊 Evaluasi</button>
+        </nav>
+
+        <button id="authButton" class="auth-btn">
+            🔐 Login Admin
+        </button>
+
+    </div>
+</header>
+
+<main>
+
+<!-- ================= INPUT ================= -->
+<section id="view-input" class="view active">
+    <div class="page-head">
+        <h1>⚖️ Catat Timbangan Sampah</h1>
+        <p>Masukkan data sampah berdasarkan zona, tong sampah, kategori, dan berat per hari.</p>
+    </div>
+
+    <div class="card">
+        <form class="entry" id="entryForm">
+
+            <label class="field-label">Zona / Lokasi</label>
+            <select id="zoneSelect" required></select>
+
+            <label class="field-label">ID Tong Sampah</label>
+            <select id="binSelect" required></select>
+
+            <label class="field-label">Kategori Sampah</label>
+            <div class="category-grid" id="categoryGrid"></div>
+            <p class="helper" id="categoryHelper"></p>
+
+            <label class="field-label">Berat Sampah (kg)</label>
+            <input id="weightInput" type="number" step="0.01" min="0.01"
+                   placeholder="Contoh: 2.5" required>
+
+            <div class="checkbox-row">
+                <input id="sortedCheck" type="checkbox" checked>
+                <label for="sortedCheck">Sampah sudah dipilah dengan benar</label>
+            </div>
+
+            <label class="field-label">Catatan</label>
+            <textarea id="noteInput" rows="3"
+                      placeholder="Catatan tambahan..."></textarea>
+
+            <button class="submit-btn" type="submit">
+                💾 Simpan Data Timbangan
+            </button>
+
+            <p class="form-msg" id="formMessage"></p>
+        </form>
+    </div>
+
+    <div class="info-grid">
+        <div class="info-box">
+            <div class="info-icon">🌱</div>
+            <strong>Organik</strong>
+            <span>Sisa makanan, daun, dan bahan mudah terurai.</span>
+        </div>
+        <div class="info-box">
+            <div class="info-icon">♻️</div>
+            <strong>Nonorganik</strong>
+            <span>Plastik, kertas, kardus, kaca, dan logam.</span>
+        </div>
+        <div class="info-box">
+            <div class="info-icon">⚠️</div>
+            <strong>B3</strong>
+            <span>Limbah yang membutuhkan penanganan khusus.</span>
+        </div>
+    </div>
+</section>
+
+<!-- ================= DASHBOARD ================= -->
+<section id="view-dashboard" class="view">
+    <div class="page-head">
+        <h1> </h1>
+        <p>
+        </p>
+    </div>
+
+    <div class="legend">
+        <span><span class="dot" style="background:#2f9e44"></span>🟢 Aman</span>
+        <span><span class="dot" style="background:#e8a723"></span>🟡 Waspada</span>
+        <span><span class="dot" style="background:#d6483a"></span>🔴 Batas</span>
+        <span><b>Status berdasarkan berat sampah per hari</b></span>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+        <h3 style="margin:0 0 10px;">📋 Kriteria Status Sampah per Hari</h3>
+        <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead>
+                    <tr style="background:var(--green-soft);">
+                        <th style="padding:9px;text-align:left;">Jenis Sampah</th>
+                        <th style="padding:9px;text-align:left;">🟢 Aman</th>
+                        <th style="padding:9px;text-align:left;">🟡 Waspada</th>
+                        <th style="padding:9px;text-align:left;">🔴 Batas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="padding:9px;border-bottom:1px solid var(--border);">🌱 Organik</td>
+                        <td style="padding:9px;border-bottom:1px solid var(--border);">≤ 20 kg/hari</td>
+                        <td style="padding:9px;border-bottom:1px solid var(--border);">> 20–40 kg/hari</td>
+                        <td style="padding:9px;border-bottom:1px solid var(--border);">> 40 kg/hari</td>
+                    </tr>
+                    <tr>
+                        <td style="padding:9px;border-bottom:1px solid var(--border);">♻️ Anorganik</td>
+                        <td style="padding:9px;border-bottom:1px solid var(--border);">≤ 30 kg/hari</td>
+                        <td style="padding:9px;border-bottom:1px    solid var(--border);">> 30–40 kg/hari</td>
+                        <td style="padding:9px;border-bottom:1px solid var(--border);">> 40 kg/hari</td>
+                    </tr>
+                    <tr>
+                        <td style="padding:9px;">⚠️ B3</td>
+                        <td style="padding:9px;">0 kg</td>
+                        <td style="padding:9px;">> 0–1 kg</td>
+                        <td style="padding:9px;">> 1 kg / tercampur</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="map-tools">
+        <button class="map-btn" onclick="focusAllZones()">📍 Tampilkan Semua Zona</button>
+        <button class="map-btn" onclick="resetMap()">🔄 Reset Peta</button>
+        <button class="map-btn" onclick="zoomInMap()">➕ Zoom In</button>
+        <button class="map-btn" onclick="zoomOutMap()">➖ Zoom Out</button>
+        <button class="map-btn" onclick="toggleLabels()">🏷️ Tampilkan/Sembunyikan Label</button>
+    </div>
+
+    <div class="map-info">
+        <span>📍 Koordinat Google Earth</span>
+        <span>🖱️ Drag untuk menggeser</span>
+        <span>🔍 Scroll untuk zoom</span>
+        <span>📌 Klik marker untuk detail</span>
+    </div>
+
+    <div class="card map-card">
+        <div id="map"></div>
+    </div>
+
+    <div class="zone-list" id="zoneList"></div>
+</section>
+
+<!-- ================= REKOMENDASI ================= -->
+<section id="view-rekomendasi" class="view">
+    <div class="page-head">
+        <h1>🤖 Engine Rekomendasi</h1>
+        <p>Sistem memberikan rekomendasi berdasarkan kondisi zona dan kategori sampah.</p>
+    </div>
+
+    <div class="grid cols-2" id="recommendationGrid"></div>
+
+    <div class="card data-manage">
+        <div class="rec-title">
+            <h2 style="margin:0;font-size:18px;">📝 Kelola Data yang Mendasari Rekomendasi</h2>
+            <span class="helper">Edit atau hapus data timbangan untuk memperbarui rekomendasi.</span>
+        </div>
+
+        <div id="editPanel" class="edit-panel">
+            <h3 style="margin:0 0 12px;">✏️ Edit Data Timbangan</h3>
+            <input type="hidden" id="editId">
+            <div class="edit-grid">
+                <div>
+                    <label class="small-label">Zona / Lokasi</label>
+                    <select id="editZone"></select>
+                </div>
+                <div>
+                    <label class="small-label">ID Tong Sampah</label>
+                    <select id="editBin"></select>
+                </div>
+                <div>
+                    <label class="small-label">Kategori</label>
+                    <select id="editCategory">
+                        <option value="organik">🌱 Organik</option>
+                        <option value="nonorganik">♻️ Anorganik</option>
+                        <option value="b3">⚠️ B3</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="small-label">Berat (kg)</label>
+                    <input id="editWeight" type="number" step="0.01" min="0.01">
+                </div>
+                <div>
+                    <label class="small-label">Pemilahan</label>
+                    <label style="font-size:13px;display:flex;gap:7px;align-items:center;">
+                        <input id="editSorted" type="checkbox"> Sampah sudah dipilah dengan benar
+                    </label>
+                </div>
+                <div>
+                    <label class="small-label">Catatan</label>
+                    <input id="editNote" type="text" placeholder="Catatan tambahan...">
+                </div>
+            </div>
+            <div class="edit-actions">
+                <button class="submit-btn" style="width:auto;margin-top:0;" type="button" onclick="saveEditedEntry()">💾 Simpan Perubahan</button>
+                <button class="map-btn" type="button" onclick="cancelEditEntry()">Batal</button>
+            </div>
+            <p class="form-msg" id="editMessage"></p>
+        </div>
+
+        <div class="data-controls">
+            <input id="dataSearch" type="search" placeholder="🔎 Cari zona, kategori, tong, atau catatan...">
+            <select id="dataMonthFilter">
+                <option value="all">📅 Semua bulan</option>
+            </select>
+            <select id="dataZoneFilter">
+                <option value="all">📍 Semua zona</option>
+            </select>
+            <select id="dataCategoryFilter">
+                <option value="all">♻️ Semua kategori</option>
+                <option value="organik">🌱 Organik</option>
+                <option value="nonorganik">♻️ Anorganik</option>
+                <option value="b3">⚠️ B3</option>
+            </select>
+            <select id="dataSort">
+                <option value="newest">↕️ Terbaru</option>
+                <option value="oldest">↕️ Terlama</option>
+                <option value="weight_desc">⬇️ Berat terbesar</option>
+                <option value="weight_asc">⬆️ Berat terkecil</option>
+                <option value="zone_asc">A–Z Zona</option>
+                <option value="category_asc">A–Z Kategori</option>
+            </select>
+        </div>
+
+        <div class="manage-summary">
+            <span id="dataManageSummary">Menampilkan 0 data</span>
+            <button class="danger-btn" type="button" id="deleteFilteredBtn">🗑️ Hapus hasil yang tampil</button>
+        </div>
+
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort-column="zone">Zona <span class="sort-indicator"></span></th>
+                        <th class="sortable" data-sort-column="category">Kategori <span class="sort-indicator"></span></th>
+                        <th class="sortable" data-sort-column="weight">Berat <span class="sort-indicator"></span></th>
+                        <th class="sortable" data-sort-column="sorted">Status Pilah <span class="sort-indicator"></span></th>
+                        <th>Bulan</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="recommendationDataTable"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ================= EVALUASI ================= -->
+<section id="view-evaluasi" class="view">
+    <div class="page-head">
+        <h1>📊 Evaluasi Bulanan</h1>
+        <p>Analisis perkembangan sampah dan keberhasilan pemilahan.</p>
+    </div>
+
+    <div class="grid cols-3" style="margin-bottom:18px;">
+        <div class="metric">
+            <div class="metric-label">Total sampah bulan ini</div>
+            <div class="metric-value" id="metricTotal">-</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Reduksi vs bulan lalu</div>
+            <div class="metric-value" id="metricReduction">-</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">Skor pemilahan</div>
+            <div class="metric-value" id="metricScore">-</div>
+        </div>
+    </div>
+
+    <div class="grid cols-2">
+        <div class="card">
+            <h2>📈 Tren Volume Sampah</h2>
+            <div class="chart-container">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🍩 Komposisi Sampah</h2>
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</section>
+<!-- ================= ADMIN LOGIN ================= -->
+
+<div id="loginModal" class="login-modal">
+
+    <div class="login-card">
+
+        <button id="closeLogin" class="login-close" type="button">
+            ×
+        </button>
+
+        <div class="login-icon">
+            🔐
+        </div>
+
+        <h2>Login Admin</h2>
+
+        <p>
+            Masuk untuk mengelola data timbangan GeoWaste ICG.
+        </p>
+
+        <form id="loginForm">
+
+            <label class="field-label">
+                Email
+            </label>
+
+            <input
+                id="loginEmail"
+                type="email"
+                placeholder="Email admin"
+                required
+            >
+
+            <label class="field-label">
+                Password
+            </label>
+
+            <input
+                id="loginPassword"
+                type="password"
+                placeholder="Password"
+                required
+            >
+
+            <button
+                type="submit"
+                class="submit-btn"
+            >
+                🔑 Masuk
+            </button>
+
+            <p id="loginMessage" class="form-msg"></p>
+
+        </form>
+
+    </div>
+
+</div>
+</main>
+
+<footer>
+    GeoWaste ICG © 2026 — Sistem Informasi Manajemen Sampah Kawasan ICG
+</footer>
+
+<script>
+    /* =========================================================
+   SUPABASE AUTH
+========================================================= */
+
+let currentUser = null;
+let isAdmin = false;
+
+const authButton = document.getElementById("authButton");
+const loginModal = document.getElementById("loginModal");
+const closeLogin = document.getElementById("closeLogin");
+const loginForm = document.getElementById("loginForm");
+const loginMessage = document.getElementById("loginMessage");
+
+function openLoginModal(){
+    loginModal.classList.add("active");
+    document.getElementById("loginEmail").focus();
+}
+
+function closeLoginModal(){
+    loginModal.classList.remove("active");
+    loginForm.reset();
+    loginMessage.textContent = "";
+    loginMessage.className = "form-msg";
+}
+
+authButton.addEventListener("click", async () => {
+
+    if(currentUser){
+        const confirmed = confirm(
+            "Apakah kamu ingin keluar dari akun admin?"
+        );
+
+        if(!confirmed) return;
+
+        const { error } = await supabaseClient.auth.signOut();
+
+        if(error){
+            alert("Gagal keluar:\n" + error.message);
+        }
+
+        return;
+    }
+
+    openLoginModal();
+});
+
+closeLogin.addEventListener("click", closeLoginModal);
+
+loginModal.addEventListener("click", event => {
+    if(event.target === loginModal){
+        closeLoginModal();
+    }
+});
+
+
+loginForm.addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const email =
+        document.getElementById("loginEmail").value.trim();
+
+    const password =
+        document.getElementById("loginPassword").value;
+
+    loginMessage.textContent = "Memeriksa akun...";
+    loginMessage.className = "form-msg";
+
+    const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+        });
+
+    if(error){
+
+        loginMessage.textContent =
+            "❌ Email atau password salah.";
+
+        loginMessage.className = "form-msg error";
+
+        console.error("Login error:", error);
+
+        return;
+    }
+
+    currentUser = data.user;
+
+    await checkAdminStatus();
+
+    closeLoginModal();
+
+    updateAuthUI();
+});
+
+
+async function checkAdminStatus(){
+
+    if(!currentUser){
+        isAdmin = false;
+        return;
+    }
+
+    const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("role")
+        .eq("id", currentUser.id)
+        .single();
+
+    if(error){
+
+        console.error(
+            "Gagal memeriksa role:",
+            error
+        );
+
+        isAdmin = false;
+        return;
+    }
+
+    isAdmin = data && data.role === "admin";
+}
+
+
+function updateAuthUI(){
+
+    if(isAdmin){
+
+        authButton.textContent =
+            "👤 Admin • Keluar";
+
+        authButton.classList.add("logged-in");
+
+    }else{
+
+        authButton.textContent =
+            "🔐 Login Admin";
+
+        authButton.classList.remove("logged-in");
+    }
+
+    updateAdminAccess();
+}
+
+
+function updateAdminAccess(){
+
+    /*
+     * Untuk sementara kita hanya mengubah
+     * tampilan form input.
+     *
+     * CRUD database akan kita hubungkan
+     * pada tahap berikutnya.
+     */
+
+    const entryForm =
+        document.getElementById("entryForm");
+
+    if(entryForm){
+
+        entryForm.style.display =
+            isAdmin ? "" : "none";
+    }
+}
+
+
+/* =========================================================
+   CEK SESSION SAAT WEBSITE DIBUKA
+========================================================= */
+
+async function initializeAuth(){
+
+    const {
+        data: { session }
+    } = await supabaseClient.auth.getSession();
+
+    if(session){
+
+        currentUser = session.user;
+
+        await checkAdminStatus();
+
+    }else{
+
+        currentUser = null;
+        isAdmin = false;
+    }
+
+    updateAuthUI();
+}
+
+
+/* =========================================================
+   PERUBAHAN SESSION
+========================================================= */
+
+supabaseClient.auth.onAuthStateChange(
+    async (event, session) => {
+
+        currentUser =
+            session ? session.user : null;
+
+        if(currentUser){
+
+            await checkAdminStatus();
+
+        }else{
+
+            isAdmin = false;
+        }
+
+        updateAuthUI();
+    }
+);
+
+initializeAuth();
+/* =========================================================
+   KONFIGURASI
+========================================================= */
+
+const STORAGE_KEY = "geowaste_icg_data";
+
+/*
+ * LOKASI MAN IC GORONTALO
+ * Koordinat diambil dari tautan Google Earth yang diberikan:
+ * https://earth.google.com/web/search/MAN+IC+Gorontalo/
+ *
+ * Leaflet menggunakan format [latitude, longitude].
+ * Titik pusat berikut mengikuti koordinat Google Earth:
+ * 0.55330793, 123.12787782
+ */
+const MAP_CENTER = [0.55330793, 123.12787782];
+const MAP_ZOOM = 18;
+
+/*
+ * Catatan:
+ * Koordinat zona di bawah merupakan titik awal untuk menempatkan
+ * fitur GeoWaste di kawasan MAN IC Gorontalo pada peta geografis.
+ * Posisi dapat disesuaikan lagi berdasarkan titik bangunan/fasilitas
+ * yang terlihat pada citra satelit.
+ */
+const zonePoint = (dLat, dLng) => [
+    MAP_CENTER[0] + dLat,
+    MAP_CENTER[1] + dLng
+];
+
+/* =========================================================
+   KATEGORI
+========================================================= */
+
+const CATEGORY_LABEL = {
+    organik:"Organik",
+    nonorganik:"Nonorganik",
+    b3:"B3"
+};
+
+const CATEGORY_ICON = {
+    organik:"🌱",
+    nonorganik:"♻️",
+    b3:"⚠️"
+};
+
+/* =========================================================
+   ZONA
+ *
+ * x = posisi horizontal pada gambar
+ * y = posisi vertikal pada gambar
+ *
+ * Koordinat ini dapat digeser lagi jika ingin lebih presisi.
+========================================================= */
+
+const zones = [
+    {
+        id:"z1",
+        name:"Asrama Putra",
+        type:"asrama_putra",
+        latlng:zonePoint(0.00070, 0.00080),
+        icon:"🏠"
+    },
+
+    {
+        id:"z2",
+        name:"Asrama Putri",
+        type:"asrama_putri",
+        latlng:[0.55452222, 123.12879167],
+        icon:"🏠"
+    },
+
+    {
+        id:"z3",
+        name:"Kantin",
+        type:"kantin",
+        latlng:[0.55357222, 123.12826944],
+        icon:"🍽️"
+    },
+
+    {
+        id:"z4",
+        name:"Laboratorium Olimpiade Terpadu",
+        type:"laboratorium",
+        latlng:[0.55233056, 123.12756389],
+        icon:"🧪"
+    },
+
+   
+
+    {
+        id:"z6",
+        name:"Masjid Ulul Albab",
+        type:"masjid",
+        latlng:[0.55394722, 123.12784167],
+        icon:"🕌"
+    },
+
+    {
+        id:"z7",
+        name:"Gedung Serba Guna",
+        type:"gsg",
+        latlng:[0.55268056, 123.12773611],
+        icon:"🏢"
+    },
+
+   
+
+    {
+    id:"z9",
+    name:"Gedung Administrasi",
+    type:"administrasi",
+    latlng:[0.55352222, 123.12786111],
+    icon:"🏛️"
+},
+
+    {
+        id:"z10",
+        name:"Gedung Pendidikan",
+        type:"pendidikan",
+        latlng:[0.55334167, 123.12715000],
+        icon:"🏫"
+    },
+
+    {
+    id:"z11",
+    name:"Lapangan Utama",
+    type:"lapangan_utama",
+    latlng:[0.55293889, 123.12725000],
+    icon:"⚽"
+},
+
+    {
+        id:"z12",
+        name:"Lapangan 3in1",
+        type:"lapangan_3in1",
+        latlng:[0.55214722, 123.12719444],
+        icon:"🏟️"
+    },
+    {
+        id:"z13",
+        name:"Asrama Terpadu Putra",
+        type:"asrama_putra",
+        latlng:[0.55377778, 123.12752778],
+        icon:"🏠"
+    }
+     
+
+];
+
+
+/* =========================================================
+   KATEGORI PER ZONA
+========================================================= */
+
+const categoriesPerType = {
+    asrama_putra:["organik","nonorganik","b3"],
+    asrama_putri:["organik","nonorganik","b3"],
+    kantin:["organik","nonorganik","b3"],
+    laboratorium:["organik","nonorganik","b3"],
+    taman:["organik","nonorganik","b3"],
+    masjid:["organik","nonorganik","b3"],
+    gsg:["organik","nonorganik","b3"],
+    titik_umum:["organik","nonorganik","b3"],
+    administrasi:["organik","nonorganik","b3"],
+    pendidikan:["organik","nonorganik","b3"],
+    lapangan_utama:["organik","nonorganik","b3"],
+    lapangan_3in1:["organik","nonorganik","b3"]
+};
+
+
+/* =========================================================
+   TONG SAMPAH
+========================================================= */
+
+const bins = [];
+
+zones.forEach(zone => {
+    for(let i=1;i<=3;i++){
+        bins.push({
+            id:`${zone.id}-bin-${i}`,
+            zoneId:zone.id,
+            code:`TNG-${zone.id.toUpperCase()}-${String(i).padStart(2,"0")}`
+        });
+    }
+});
+
+/* =========================================================
+   DATA
+========================================================= */
+
+let entries = [];
+let idCounter = 1;
+
+const months = ["Mei","Jun","Jul","Agu"];
+
+/* =========================================================
+   LOAD DATA
+========================================================= */
+
+async function loadData(){
+
+    try {
+
+        const { data, error } = await supabaseClient
+            .from("waste_entries")
+            .select("*")
+            .order("recorded_at", {
+                ascending: true
+            });
+
+        if(error){
+            console.error(
+                "Gagal mengambil data dari Supabase:",
+                error
+            );
+
+            alert(
+                "❌ Gagal mengambil data dari Supabase:\n" +
+                error.message
+            );
+
+            entries = [];
+            return;
+        }
+
+
+        const monthNames = [
+            "Jan", "Feb", "Mar", "Apr",
+            "Mei", "Jun", "Jul", "Agu",
+            "Sep", "Okt", "Nov", "Des"
+        ];
+
+
+        entries = data.map(row => {
+
+            const date =
+                new Date(row.recorded_at);
+
+
+            return {
+                id: row.id,
+
+                zoneId: row.zone_id,
+
+                binId: row.bin_id,
+
+                category: row.category,
+
+                weight: Number(row.weight),
+
+                sorted: row.sorted,
+
+                month: monthNames[date.getMonth()],
+
+                monthIndex: date.getMonth() - 4,
+
+                note: row.note || ""
+            };
+
+        });
+
+
+        console.log(
+            "✅ Data berhasil dimuat dari Supabase:",
+            entries
+        );
+
+
+    } catch(error) {
+
+        console.error(
+            "Kesalahan loadData:",
+            error
+        );
+
+        entries = [];
+    }
+}
+
+function saveData(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+/* =========================================================
+   DATA AWAL
+========================================================= */
+
+function createInitialData(){
+    entries = [];
+    idCounter = 1;
+
+    months.forEach((month,index) => {
+        zones.forEach(zone => {
+            const cats = categoriesPerType[zone.type];
+
+            cats.forEach(category => {
+                const amount = 2 + Math.floor(Math.random()*3);
+
+                for(let i=0;i<amount;i++){
+                    entries.push({
+                        id:idCounter++,
+                        zoneId:zone.id,
+                        binId:`${zone.id}-bin-${1+Math.floor(Math.random()*3)}`,
+                        category:category,
+                        weight:+(0.5 + Math.random()*3).toFixed(2),
+                        sorted:Math.random()>0.2,
+                        month:month,
+                        monthIndex:index,
+                        note:""
+                    });
+                }
+            });
+        });
+    });
+
+    saveData();
+}
+
+/* =========================================================
+   STATUS
+========================================================= */
+
+function getZoneStatus(zoneId){
+
+    const current = entries.filter(
+        e =>
+            e.zoneId === zoneId &&
+            e.monthIndex === months.length - 1
+    );
+
+    const totals = {
+        organik: 0,
+        nonorganik: 0,
+        b3: 0
+    };
+
+    current.forEach(e => {
+        if(totals[e.category] !== undefined){
+            totals[e.category] += Number(e.weight);
+        }
+    });
+
+    /*
+     * BATAS STATUS PER HARI
+     *
+     * ORGANIK
+     * Aman     : <= 20 kg/hari
+     * Waspada  : >20 - 40 kg/hari
+     * Batas    : >40 kg/hari
+     *
+     * ANORGANIK
+     * Aman     : <= 30 kg/hari
+     * Waspada  : >30 - 40 kg/hari
+     * Batas    : >40 kg/hari
+     *
+     * B3
+     * Aman     : 0 kg
+     * Waspada  : >0 - 1 kg
+     * Batas    : >1 kg atau tercampur
+     */
+
+    function statusOrganik(weight){
+        if(weight <= 20) return "hijau";
+        if(weight <= 40) return "kuning";
+        return "merah";
+    }
+
+    function statusAnorganik(weight){
+        if(weight <= 30) return "hijau";
+        if(weight <= 40) return "kuning";
+        return "merah";
+    }
+
+    const b3Mixed = current.some(
+        e => e.category === "b3" && e.sorted === false
+    );
+
+    function statusB3(weight){
+        if(b3Mixed) return "merah";
+        if(weight === 0) return "hijau";
+        if(weight <= 1) return "kuning";
+        return "merah";
+    }
+
+    const categoryStatus = {
+        organik: statusOrganik(totals.organik),
+        nonorganik: statusAnorganik(totals.nonorganik),
+        b3: statusB3(totals.b3)
+    };
+
+    let status = "hijau";
+
+    if(
+        categoryStatus.organik === "merah" ||
+        categoryStatus.nonorganik === "merah" ||
+        categoryStatus.b3 === "merah"
+    ){
+        status = "merah";
+    }else if(
+        categoryStatus.organik === "kuning" ||
+        categoryStatus.nonorganik === "kuning" ||
+        categoryStatus.b3 === "kuning"
+    ){
+        status = "kuning";
+    }
+
+    const total =
+        totals.organik +
+        totals.nonorganik +
+        totals.b3;
+
+    return {
+        total: Math.round(total * 10) / 10,
+        percentage: 0,
+        status: status,
+        categories: {
+            organik: Math.round(totals.organik * 10) / 10,
+            nonorganik: Math.round(totals.nonorganik * 10) / 10,
+            b3: Math.round(totals.b3 * 10) / 10
+        },
+        categoryStatus: categoryStatus,
+        b3Mixed: b3Mixed
+    };
+}
+
+const statusColor = {
+    hijau:"#2f9e44",
+    kuning:"#e8a723",
+    merah:"#d6483a"
+};
+
+const statusLabel = {
+    hijau:"Aman",
+    kuning:"Waspada",
+    merah:"Prioritas Tinggi"
+};
+
+const statusRank = {
+    hijau:0,
+    kuning:1,
+    merah:2
+};
+
+/* =========================================================
+   KATEGORI DOMINAN
+========================================================= */
+
+function getDominantCategories(zoneId){
+    const totals = {
+        organik:0,
+        nonorganik:0,
+        b3:0
+    };
+
+    entries
+        .filter(
+            e =>
+                e.zoneId === zoneId &&
+                e.monthIndex === months.length-1
+        )
+        .forEach(e => {
+            totals[e.category] += Number(e.weight);
+        });
+
+    return Object.entries(totals)
+        .sort((a,b) => b[1]-a[1])
+        .filter(x => x[1] > 0)
+        .slice(0,2)
+        .map(x => x[0]);
+}
+
+/* =========================================================
+   REKOMENDASI
+========================================================= */
+
+const recommendationRules = [
+    {
+        type:"taman",
+        categories:["organik"],
+        minimum:"kuning",
+        title:"Pengolahan Sampah Organik",
+        description:"Alihkan sampah organik ke komposter kawasan dan lakukan pengolahan secara rutin.",
+        priority:3
+    },
+    {
+        type:"kantin",
+        categories:["organik"],
+        minimum:"kuning",
+        title:"Pengurangan Sisa Makanan",
+        description:"Pisahkan sisa makanan untuk komposting dan lakukan edukasi pengurangan makanan terbuang.",
+        priority:3
+    },
+    {
+        type:"kantin",
+        categories:["nonorganik"],
+        minimum:"kuning",
+        title:"Penyaluran ke Bank Sampah",
+        description:"Kumpulkan sampah nonorganik yang masih memiliki nilai guna untuk disalurkan ke bank sampah.",
+        priority:3
+    },
+    {
+        type:"laboratorium",
+        categories:["b3"],
+        minimum:"hijau",
+        title:"Safety Handling B3",
+        description:"Simpan limbah B3 pada wadah khusus, tertutup, berlabel, dan sesuai prosedur keselamatan laboratorium.",
+        priority:5
+    },
+    {
+        type:"asrama_putra",
+        categories:["organik","nonorganik","b3"],
+        minimum:"kuning",
+        title:"Verifikasi Pemilahan",
+        description:"Periksa kembali pemilahan sampah dan lakukan edukasi apabila masih ditemukan sampah tercampur.",
+        priority:2
+    },
+    {
+        type:"asrama_putri",
+        categories:["organik","nonorganik","b3"],
+        minimum:"kuning",
+        title:"Verifikasi Pemilahan",
+        description:"Periksa kembali pemilahan sampah dan lakukan edukasi apabila masih ditemukan sampah tercampur.",
+        priority:2
+    },
+    {
+        type:"masjid",
+        categories:["organik","nonorganik"],
+        minimum:"kuning",
+        title:"Peningkatan Pengangkutan",
+        description:"Tingkatkan frekuensi pengangkutan sampah terutama setelah kegiatan dengan jumlah jamaah tinggi.",
+        priority:3
+    },
+    {
+        type:"gsg",
+        categories:["organik","nonorganik"],
+        minimum:"kuning",
+        title:"Pengelolaan Sampah Kegiatan",
+        description:"Tambahkan tong sampah terpilah ketika gedung digunakan untuk kegiatan besar.",
+        priority:3
+    },
+    {
+        type:"titik_umum",
+        categories:["organik","nonorganik","b3"],
+        minimum:"merah",
+        title:"Penanganan Prioritas",
+        description:"Segera lakukan pengangkutan dan pemeriksaan pemilahan pada titik tong umum.",
+        priority:4
+    },
+    {
+    type:"administrasi",
+    categories:["organik","nonorganik","b3"],
+    minimum:"kuning",
+    title:"Pengelolaan Sampah Gedung Administrasi",
+    description:"Pastikan tersedia tempat sampah terpilah dan lakukan pengangkutan secara rutin di area administrasi.",
+    priority:2
+},
+{
+    type:"pendidikan",
+    categories:["organik","nonorganik","b3"],
+    minimum:"kuning",
+    title:"Pengelolaan Sampah Gedung Pendidikan",
+    description:"Tempatkan tong sampah terpilah dan lakukan edukasi pemilahan sampah di area gedung pendidikan.",
+    priority:2
+},
+{
+    type:"lapangan_utama",
+    categories:["organik","nonorganik","b3"],
+    minimum:"kuning",
+    title:"Pengelolaan Sampah Lapangan Utama",
+    description:"Lakukan pemeriksaan dan pengangkutan sampah setelah kegiatan di Lapangan Utama.",
+    priority:2
+},
+{
+    type:"lapangan_3in1",
+    categories:["organik","nonorganik","b3"],
+    minimum:"kuning",
+    title:"Pengelolaan Sampah Lapangan 3in1",
+    description:"Sediakan tong sampah terpilah dan lakukan pembersihan setelah kegiatan olahraga.",
+    priority:2
+}
+
+];
+
+/* =========================================================
+   NAVIGATION
+========================================================= */
+
+document.getElementById("tabs").addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if(!button) return;
+
+    document.querySelectorAll(".tabs button")
+        .forEach(b => b.classList.remove("active"));
+
+    button.classList.add("active");
+
+    document.querySelectorAll(".view")
+        .forEach(view => view.classList.remove("active"));
+
+    const target = document.getElementById(
+        "view-" + button.dataset.view
+    );
+
+    target.classList.add("active");
+
+    if(button.dataset.view === "dashboard"){
+        setTimeout(() => {
+            initMap();
+            map.invalidateSize();
+            refreshMap();
+            focusAllZones();
+        },100);
+    }
+
+    if(button.dataset.view === "rekomendasi"){
+        renderRecommendations();
+        renderRecommendationData();
+    }
+
+    if(button.dataset.view === "evaluasi"){
+        renderEvaluation();
+    }
+});
+
+/* =========================================================
+   FORM ELEMENTS
+========================================================= */
+
+const zoneSelect = document.getElementById("zoneSelect");
+const binSelect = document.getElementById("binSelect");
+const categoryGrid = document.getElementById("categoryGrid");
+const categoryHelper = document.getElementById("categoryHelper");
+
+let selectedCategory = null;
+
+/* =========================================================
+   ZONE DROPDOWN
+========================================================= */
+
+zones.forEach(zone => {
+    const option = document.createElement("option");
+    option.value = zone.id;
+    option.textContent = zone.name;
+    zoneSelect.appendChild(option);
+});
+
+/* =========================================================
+   BIN DROPDOWN
+========================================================= */
+
+function refreshBins(){
+    binSelect.innerHTML = "";
+
+    bins
+        .filter(bin => bin.zoneId === zoneSelect.value)
+        .forEach(bin => {
+            const option = document.createElement("option");
+            option.value = bin.id;
+            option.textContent = bin.code;
+            binSelect.appendChild(option);
+        });
+}
+
+/* =========================================================
+   CATEGORY BUTTON
+========================================================= */
+
+function refreshCategories(){
+    categoryGrid.innerHTML = "";
+    selectedCategory = null;
+
+    const zone = zones.find(z => z.id === zoneSelect.value);
+    const categories = categoriesPerType[zone.type];
+
+    categories.forEach(category => {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "category-btn";
+        button.dataset.category = category;
+
+        button.innerHTML = `
+            <span class="category-icon">${CATEGORY_ICON[category]}</span>
+            ${CATEGORY_LABEL[category]}
+        `;
+
+        button.addEventListener("click", () => {
+            selectedCategory = category;
+
+            document.querySelectorAll(".category-btn")
+                .forEach(b => b.classList.remove("selected"));
+
+            button.classList.add("selected");
+        });
+
+        categoryGrid.appendChild(button);
+    });
+
+    categoryHelper.textContent =
+        `Zona "${zone.name}" menggunakan kategori Organik, Nonorganik, dan B3.`;
+}
+
+zoneSelect.addEventListener("change", () => {
+    refreshBins();
+    refreshCategories();
+});
+
+/* =========================================================
+   SUBMIT FORM
+========================================================= */
+
+document.getElementById("entryForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const message = document.getElementById("formMessage");
+
+    const weight = Number(
+        document.getElementById("weightInput").value
+    );
+
+    const sorted = document.getElementById("sortedCheck").checked;
+
+    const note = document.getElementById("noteInput").value;
+
+    if(!selectedCategory){
+        message.textContent = "⚠️ Pilih kategori sampah.";
+        message.className = "form-msg error";
+        return;
+    }
+
+    if(!weight || weight <= 0){
+        message.textContent = "⚠️ Masukkan berat yang valid.";
+        message.className = "form-msg error";
+        return;
+    }
+
+    if (!currentUser || !isAdmin) {
+    message.textContent = "❌ Kamu harus login sebagai admin.";
+    message.className = "form-msg error";
+    return;
+}
+
+const { data: insertedData, error: insertError } =
+    await supabaseClient
+        .from("waste_entries")
+        .insert({
+            zone_id: zoneSelect.value,
+            bin_id: binSelect.value,
+            category: selectedCategory,
+            weight: weight,
+            sorted: sorted,
+            note: note || null,
+            recorded_at: new Date().toISOString(),
+            created_by: currentUser.id
+        })
+        .select()
+        .single();
+
+if (insertError) {
+
+    console.error(insertError);
+
+    message.textContent =
+        "❌ Gagal menyimpan: " + insertError.message;
+
+    message.className = "form-msg error";
+
+    return;
+}
+
+const recordedDate =
+    new Date(insertedData.recorded_at);
+
+const monthNames = [
+    "Jan", "Feb", "Mar", "Apr",
+    "Mei", "Jun", "Jul", "Agu",
+    "Sep", "Okt", "Nov", "Des"
+];
+
+const newEntry = {
+    id: insertedData.id,
+    zoneId: insertedData.zone_id,
+    binId: insertedData.bin_id,
+    category: insertedData.category,
+    weight: Number(insertedData.weight),
+    sorted: insertedData.sorted,
+    month: monthNames[recordedDate.getMonth()],
+    monthIndex: recordedDate.getMonth(),
+    note: insertedData.note || ""
+};
+
+entries.push(newEntry);
+
+message.textContent =
+    "✅ Data berhasil disimpan ke Supabase!";
+
+message.className =
+    "form-msg success";
+
+document.getElementById("weightInput").value = "";
+document.getElementById("noteInput").value = "";
+
+document.querySelectorAll(".category-btn")
+    .forEach(b => b.classList.remove("selected"));
+
+selectedCategory = null;
+
+refreshMap();
+
+    message.textContent = "✅ Data berhasil disimpan!";
+    message.className = "form-msg success";
+
+    document.getElementById("weightInput").value = "";
+    document.getElementById("noteInput").value = "";
+
+    document.querySelectorAll(".category-btn")
+        .forEach(b => b.classList.remove("selected"));
+
+    selectedCategory = null;
+
+    refreshMap();
+});
+
+/* =========================================================
+   MAP
+========================================================= */
+
+let map = null;
+let markerLayer = null;
+let markers = {};
+let labelVisible = true;
+
+function initMap(){
+    if(map) return;
+
+    map = L.map("map", {
+        center:MAP_CENTER,
+        zoom:MAP_ZOOM,
+        minZoom:15,
+        maxZoom:21,
+        zoomControl:true,
+        attributionControl:true
+    });
+
+    /*
+     * PETA JALAN
+     */
+    const streetLayer = L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom:19,
+            attribution:'&copy; OpenStreetMap contributors'
+        }
+    );
+
+    /*
+     * CITRA SATELIT
+     * Digunakan sebagai tampilan utama agar kondisi kawasan
+     * lebih dekat dengan tampilan Google Earth.
+     */
+    const satelliteLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+            maxZoom:21,
+            attribution:'Tiles &copy; Esri'
+        }
+    );
+
+    satelliteLayer.addTo(map);
+
+    L.control.layers(
+        {
+            "🛰️ Citra Satelit":satelliteLayer,
+            "🗺️ Peta Jalan":streetLayer
+        },
+        null,
+        {position:"topright"}
+    ).addTo(map);
+
+    /*
+     * Titik pusat MAN IC Gorontalo berdasarkan koordinat
+     * Google Earth yang diberikan pengguna.
+     */
+    L.marker(MAP_CENTER, {
+        zIndexOffset:2000
+    })
+    .addTo(map)
+    .bindPopup(`
+        <div style="min-width:220px">
+            <h3 style="margin-top:0">🏫 MAN Insan Cendekia Gorontalo</h3>
+            <b>Koordinat pusat:</b><br>
+            ${MAP_CENTER[0].toFixed(8)}, ${MAP_CENTER[1].toFixed(8)}
+        </div>
+    `);
+
+    markerLayer = L.layerGroup().addTo(map);
+
+    map.setView(MAP_CENTER, MAP_ZOOM);
+
+    /*
+     * Klik peta menampilkan koordinat geografis.
+     * Berguna untuk mengatur posisi zona dengan lebih presisi.
+     */
+    map.on("click", event => {
+        console.log(
+            "Koordinat geografis:",
+            "latitude =", event.latlng.lat.toFixed(8),
+            "longitude =", event.latlng.lng.toFixed(8)
+        );
+    });
+}
+
+/* =========================================================
+   BUAT ICON MARKER
+========================================================= */
+
+function createZoneIcon(zone, status){
+    const color = statusColor[status];
+
+    return L.divIcon({
+        className:"",
+        html:`
+            <div
+                class="zone-marker"
+                style="background:${color}"
+                title="${zone.name}"
+            >
+                ${zone.icon}
+            </div>
+        `,
+        iconSize:[42,42],
+        iconAnchor:[21,21]
+    });
+}
+
+/* =========================================================
+   REFRESH MAP
+========================================================= */
+
+function refreshMap(){
+    if(!map) return;
+
+    markerLayer.clearLayers();
+    markers = {};
+
+    const zoneList = document.getElementById("zoneList");
+    zoneList.innerHTML = "";
+
+    zones.forEach(zone => {
+        const data = getZoneStatus(zone.id);
+        const color = statusColor[data.status];
+
+        const marker = L.marker(
+            zone.latlng,
+            {
+                icon:createZoneIcon(zone,data.status),
+                zIndexOffset:1000
+            }
+        );
+
+        marker.bindPopup(`
+            <div style="min-width:230px">
+                <h3 style="margin-top:0">${zone.name}</h3>
+
+                <hr>
+
+                <b>Status:</b>
+                <span style="color:${color};font-weight:bold">
+                    ${statusLabel[data.status]}
+                </span>
+
+                <br><br>
+
+                <b>Total Sampah Hari Ini:</b> ${data.total} kg
+
+                <br><br>
+
+                <b>Jumlah dan Status Berdasarkan Kategori:</b>
+
+                <div style="margin-top:10px;display:flex;flex-direction:column;gap:7px;">
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:#e6f6e9;padding:9px 10px;border-radius:8px;">
+                        <span>🌱 Organik</span>
+                        <strong>${data.categories.organik} kg — ${statusLabel[data.categoryStatus.organik]}</strong>
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:#e6f0fa;padding:9px 10px;border-radius:8px;">
+                        <span>♻️ Anorganik</span>
+                        <strong>${data.categories.nonorganik} kg — ${statusLabel[data.categoryStatus.nonorganik]}</strong>
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:#fbe7e4;padding:9px 10px;border-radius:8px;">
+                        <span>⚠️ B3</span>
+                        <strong>${data.categories.b3} kg — ${statusLabel[data.categoryStatus.b3]}</strong>
+                    </div>
+
+                </div>
+
+                ${
+                    data.b3Mixed
+                    ? `
+                    <div style="margin-top:10px;padding:9px;background:#fbe7e4;color:#a3281b;border-radius:8px;font-weight:bold;">
+                        ⚠️ B3 tercampur — Batas / Prioritas Tinggi
+                    </div>
+                    `
+                    : ""
+                }
+
+                <br>
+
+                <div style="font-size:12px;color:#687166;">
+                    Status zona mengikuti kategori dengan kondisi paling kritis.
+                </div>
+            </div>
+        `);
+
+        if(labelVisible){
+            marker.bindTooltip(
+                zone.name,
+                {
+                    permanent:true,
+                    direction:"top",
+                    offset:[0,-24],
+                    className:"zone-label"
+                }
+            );
+        }
+
+        marker.addTo(markerLayer);
+        markers[zone.id] = marker;
+
+        const row = document.createElement("div");
+        row.className = "zone-row";
+
+        row.innerHTML = `
+            <div>
+                <div class="zone-name">${zone.icon} ${zone.name}</div>
+                <div class="zone-sub">
+                    Total hari ini: ${data.total} kg
+                    • 🌱 ${data.categories.organik} kg
+                    • ♻️ ${data.categories.nonorganik} kg
+                    • ⚠️ ${data.categories.b3} kg
+                </div>
+            </div>
+
+            <span class="badge ${data.status}">
+                ${statusLabel[data.status]}
+            </span>
+        `;
+
+        row.addEventListener("click", () => {
+            map.setView(
+                zone.latlng,
+                19,
+                {animate:true}
+            );
+
+            markers[zone.id].openPopup();
+        });
+
+        zoneList.appendChild(row);
+    });
+}
+
+/* =========================================================
+   FOCUS ALL
+========================================================= */
+
+function focusAllZones(){
+    if(!map) return;
+
+    const points = [
+        MAP_CENTER,
+        ...zones.map(zone => zone.latlng)
+    ];
+
+    map.fitBounds(
+        L.latLngBounds(points),
+        {
+            padding:[40,40],
+            maxZoom:18,
+            animate:true
+        }
+    );
+}
+
+/* =========================================================
+   RESET
+========================================================= */
+
+function resetMap(){
+    if(!map) return;
+
+    map.setView(
+        MAP_CENTER,
+        MAP_ZOOM,
+        {animate:true}
+    );
+}
+
+/* =========================================================
+   ZOOM
+========================================================= */
+
+function zoomInMap(){
+    if(map) map.zoomIn();
+}
+
+function zoomOutMap(){
+    if(map) map.zoomOut();
+}
+
+/* =========================================================
+   TOGGLE LABEL
+========================================================= */
+
+function toggleLabels(){
+    labelVisible = !labelVisible;
+    refreshMap();
+}
+
+/* =========================================================
+   RECOMMENDATION
+========================================================= */
+
+function renderRecommendations(){
+    const container =
+        document.getElementById("recommendationGrid");
+
+    container.innerHTML = "";
+
+    zones.forEach(zone => {
+        const status = getZoneStatus(zone.id);
+
+        const dominant = getDominantCategories(zone.id);
+
+        const actions = recommendationRules
+            .filter(rule => rule.type === zone.type)
+            .filter(rule =>
+                rule.categories.some(
+                    category => dominant.includes(category)
+                )
+            )
+            .filter(rule =>
+                statusRank[status.status] >=
+                statusRank[rule.minimum]
+            )
+            .sort((a,b) => b.priority-a.priority);
+
+        const card = document.createElement("div");
+
+        card.className = "card rec-card";
+        card.style.borderLeftColor =
+            statusColor[status.status];
+
+        let actionsHTML = "";
+
+        if(actions.length === 0){
+            actionsHTML = `
+                <p class="empty">
+                    ✅ Tidak ada tindakan khusus
+                    yang diperlukan saat ini.
+                </p>
+            `;
+        }else{
+            actionsHTML = actions.map(action => `
+                <div class="rec-action">
+                    <strong>${action.title}</strong>
+                    <p>${action.description}</p>
+                </div>
+            `).join("");
+        }
+
+        const dominantText =
+            dominant.length
+                ? dominant.map(c => CATEGORY_LABEL[c]).join(", ")
+                : "Belum ada data";
+
+        card.innerHTML = `
+            <div class="rec-title">
+                <h3>${zone.icon} ${zone.name}</h3>
+                <span class="badge ${status.status}">
+                    ${statusLabel[status.status]}
+                </span>
+            </div>
+
+            <div style="font-size:12px;color:var(--muted)">
+                Kategori dominan:
+                <strong>${dominantText}</strong>
+            </div>
+
+            ${actionsHTML}
+        `;
+
+        container.appendChild(card);
+    });
+
+    renderRecommendationData();
+}
+
+/* =========================================================
+   KELOLA DATA REKOMENDASI
+========================================================= */
+
+function populateEditBins(zoneId, selectedBinId = null){
+    const select = document.getElementById("editBin");
+    select.innerHTML = "";
+
+    bins
+        .filter(bin => bin.zoneId === zoneId)
+        .forEach(bin => {
+            const option = document.createElement("option");
+            option.value = bin.id;
+            option.textContent = bin.code;
+            if(bin.id === selectedBinId) option.selected = true;
+            select.appendChild(option);
+        });
+}
+
+function populateEditZones(selectedZoneId = null){
+    const select = document.getElementById("editZone");
+    select.innerHTML = "";
+
+    zones.forEach(zone => {
+        const option = document.createElement("option");
+        option.value = zone.id;
+        option.textContent = zone.name;
+        if(zone.id === selectedZoneId) option.selected = true;
+        select.appendChild(option);
+    });
+}
+
+document.getElementById("editZone").addEventListener("change", () => {
+    populateEditBins(document.getElementById("editZone").value);
+});
+
+let dataSortColumn = "id";
+let dataSortDirection = "desc";
+
+function initializeDataManagement(){
+    const monthFilter = document.getElementById("dataMonthFilter");
+    const zoneFilter = document.getElementById("dataZoneFilter");
+
+    if(!monthFilter || !zoneFilter) return;
+
+    monthFilter.innerHTML = `<option value="all">📅 Semua bulan</option>`;
+    months.forEach((month,index) => {
+        monthFilter.insertAdjacentHTML(
+            "beforeend",
+            `<option value="${index}">${month}</option>`
+        );
+    });
+
+    zoneFilter.innerHTML = `<option value="all">📍 Semua zona</option>`;
+    zones.forEach(zone => {
+        zoneFilter.insertAdjacentHTML(
+            "beforeend",
+            `<option value="${zone.id}">${zone.icon} ${zone.name}</option>`
+        );
+    });
+
+    [
+        "dataSearch",
+        "dataMonthFilter",
+        "dataZoneFilter",
+        "dataCategoryFilter",
+        "dataSort"
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.addEventListener("input", renderRecommendationData);
+        if(el) el.addEventListener("change", renderRecommendationData);
+    });
+
+    document.querySelectorAll("[data-sort-column]").forEach(th => {
+        th.addEventListener("click", () => {
+            const column = th.dataset.sortColumn;
+
+            if(dataSortColumn === column){
+                dataSortDirection =
+                    dataSortDirection === "asc" ? "desc" : "asc";
+            }else{
+                dataSortColumn = column;
+                dataSortDirection = "asc";
+            }
+
+            renderRecommendationData();
+        });
+    });
+
+    const tbody = document.getElementById("recommendationDataTable");
+
+    // Event delegation: tombol tetap berfungsi setelah tabel dirender ulang.
+    tbody.addEventListener("click", event => {
+        const button = event.target.closest("button[data-action]");
+        if(!button) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const id = Number(button.dataset.id);
+
+        if(button.dataset.action === "edit"){
+            editEntry(id);
+        }
+
+        if(button.dataset.action === "delete"){
+            deleteEntry(id);
+        }
+    });
+
+    const deleteFilteredBtn = document.getElementById("deleteFilteredBtn");
+    if(deleteFilteredBtn){
+        deleteFilteredBtn.addEventListener("click", deleteFilteredEntries);
+    }
+
+    renderRecommendationData();
+}
+
+function getManagedEntries(){
+    const search =
+        (document.getElementById("dataSearch")?.value || "")
+        .trim()
+        .toLowerCase();
+
+    const month =
+        document.getElementById("dataMonthFilter")?.value || "all";
+
+    const zone =
+        document.getElementById("dataZoneFilter")?.value || "all";
+
+    const category =
+        document.getElementById("dataCategoryFilter")?.value || "all";
+
+    let result = entries.filter(entry => {
+
+        const zoneData = zones.find(z => z.id === entry.zoneId);
+        const binData = bins.find(b => b.id === entry.binId);
+
+        const searchable = [
+            zoneData?.name || "",
+            binData?.code || "",
+            CATEGORY_LABEL[entry.category] || "",
+            entry.note || "",
+            entry.month || ""
+        ].join(" ").toLowerCase();
+
+        return (
+            (!search || searchable.includes(search)) &&
+            (month === "all" || String(entry.monthIndex) === month) &&
+            (zone === "all" || entry.zoneId === zone) &&
+            (category === "all" || entry.category === category)
+        );
+    });
+
+    const direction = dataSortDirection === "asc" ? 1 : -1;
+
+    result.sort((a,b) => {
+        let av, bv;
+
+        switch(dataSortColumn){
+            case "zone":
+                av = zones.find(z => z.id === a.zoneId)?.name || "";
+                bv = zones.find(z => z.id === b.zoneId)?.name || "";
+                return av.localeCompare(bv, "id") * direction;
+
+            case "category":
+                av = CATEGORY_LABEL[a.category] || "";
+                bv = CATEGORY_LABEL[b.category] || "";
+                return av.localeCompare(bv, "id") * direction;
+
+            case "weight":
+                return (Number(a.weight) - Number(b.weight)) * direction;
+
+            case "sorted":
+                return (Number(a.sorted) - Number(b.sorted)) * direction;
+
+            case "id":
+            default:
+                return (Number(a.id) - Number(b.id)) * direction;
+        }
+    });
+
+    return result;
+}
+
+function updateSortIndicators(){
+    document.querySelectorAll("[data-sort-column]").forEach(th => {
+        const indicator = th.querySelector(".sort-indicator");
+        if(!indicator) return;
+
+        if(th.dataset.sortColumn === dataSortColumn){
+            indicator.textContent =
+                dataSortDirection === "asc" ? "▲" : "▼";
+        }else{
+            indicator.textContent = "";
+        }
+    });
+}
+
+function renderRecommendationData(){
+    const tbody = document.getElementById("recommendationDataTable");
+    if(!tbody) return;
+
+    const current = getManagedEntries();
+    const totalEntries = entries.length;
+
+    const summary = document.getElementById("dataManageSummary");
+    if(summary){
+        summary.textContent =
+            `Menampilkan ${current.length} dari ${totalEntries} data timbangan`;
+    }
+
+    updateSortIndicators();
+
+    if(current.length === 0){
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty">
+                    🔎 Tidak ada data yang sesuai dengan pencarian/filter.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = current.map(entry => {
+        const zone = zones.find(z => z.id === entry.zoneId);
+        const bin = bins.find(b => b.id === entry.binId);
+        const statusText = entry.sorted ? "Sudah dipilah" : "Tercampur";
+        const statusClass = entry.sorted ? "success" : "error";
+
+        return `
+            <tr>
+                <td>
+                    <b>${zone ? zone.icon : "📍"} ${zone ? zone.name : "-"}</b>
+                    <div style="font-size:11px;color:var(--muted);">
+                        ${bin ? bin.code : "-"}
+                    </div>
+                </td>
+
+                <td>
+                    ${CATEGORY_ICON[entry.category] || ""}
+                    ${CATEGORY_LABEL[entry.category] || entry.category}
+                </td>
+
+                <td><b>${Number(entry.weight).toFixed(2)} kg</b></td>
+
+                <td class="${statusClass}">
+                    ${entry.sorted ? "✅" : "⚠️"} ${statusText}
+                </td>
+
+                <td>${entry.month || "-"}</td>
+
+                <td style="white-space:nowrap;">
+                    <button
+                        class="action-btn edit"
+                        type="button"
+                        data-action="edit"
+                        data-id="${entry.id}">
+                        ✏️ Edit
+                    </button>
+
+                    <button
+                        class="action-btn delete"
+                        type="button"
+                        data-action="delete"
+                        data-id="${entry.id}">
+                        🗑️ Hapus
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function editEntry(id){
+    id = Number(id);
+
+    const entry = entries.find(e => Number(e.id) === id);
+
+    if(!entry){
+        alert("⚠️ Data tidak ditemukan.");
+        return;
+    }
+
+    document.getElementById("editId").value = entry.id;
+    document.getElementById("editWeight").value = entry.weight;
+    document.getElementById("editCategory").value = entry.category;
+    document.getElementById("editSorted").checked = !!entry.sorted;
+    document.getElementById("editNote").value = entry.note || "";
+
+    populateEditZones(entry.zoneId);
+    populateEditBins(entry.zoneId, entry.binId);
+
+    document.getElementById("editPanel").classList.add("active");
+    document.getElementById("editMessage").textContent = "";
+
+    document.getElementById("editPanel")
+        .scrollIntoView({
+            behavior:"smooth",
+            block:"center"
+        });
+}
+
+async function saveEditedEntry(){
+
+    const id =
+        Number(document.getElementById("editId").value);
+
+    const entry =
+        entries.find(e => Number(e.id) === id);
+
+    const weight =
+        Number(document.getElementById("editWeight").value);
+
+    const message =
+        document.getElementById("editMessage");
+
+
+    /* =====================================================
+       CEK LOGIN ADMIN
+    ===================================================== */
+
+    if(!currentUser || !isAdmin){
+
+        message.textContent =
+            "❌ Kamu harus login sebagai admin.";
+
+        message.className =
+            "form-msg error";
+
+        return;
+    }
+
+
+    /* =====================================================
+       CEK DATA
+    ===================================================== */
+
+    if(!entry){
+
+        message.textContent =
+            "⚠️ Data tidak ditemukan.";
+
+        message.className =
+            "form-msg error";
+
+        return;
+    }
+
+
+    /* =====================================================
+       CEK BERAT
+    ===================================================== */
+
+    if(!weight || weight <= 0){
+
+        message.textContent =
+            "⚠️ Masukkan berat yang valid.";
+
+        message.className =
+            "form-msg error";
+
+        return;
+    }
+
+
+    /* =====================================================
+       AMBIL DATA DARI FORM EDIT
+    ===================================================== */
+
+    const zoneId =
+        document.getElementById("editZone").value;
+
+    const binId =
+        document.getElementById("editBin").value;
+
+    const category =
+        document.getElementById("editCategory").value;
+
+    const sorted =
+        document.getElementById("editSorted").checked;
+
+    const note =
+        document.getElementById("editNote").value;
+
+
+    /* =====================================================
+       UPDATE SUPABASE
+    ===================================================== */
+
+    message.textContent =
+        "⏳ Menyimpan perubahan...";
+
+    message.className =
+        "form-msg";
+
+
+    const { data, error } =
+        await supabaseClient
+            .from("waste_entries")
+            .update({
+
+                zone_id: zoneId,
+
+                bin_id: binId,
+
+                category: category,
+
+                weight: weight,
+
+                sorted: sorted,
+
+                note: note || null
+
+            })
+            .eq("id", id)
+            .select()
+            .single();
+
+
+    /* =====================================================
+       JIKA GAGAL
+    ===================================================== */
+
+    if(error){
+
+        console.error(
+            "Gagal mengubah data:",
+            error
+        );
+
+        message.textContent =
+            "❌ Gagal menyimpan perubahan: " +
+            error.message;
+
+        message.className =
+            "form-msg error";
+
+        return;
+    }
+
+
+    /* =====================================================
+       UPDATE ENTRIES DI WEBSITE
+    ===================================================== */
+
+    entry.zoneId =
+        data.zone_id;
+
+    entry.binId =
+        data.bin_id;
+
+    entry.category =
+        data.category;
+
+    entry.weight =
+        Number(data.weight);
+
+    entry.sorted =
+        data.sorted;
+
+    entry.note =
+        data.note || "";
+
+
+    /* =====================================================
+       SELESAI
+    ===================================================== */
+
+    message.textContent =
+        "✅ Perubahan berhasil disimpan ke Supabase.";
+
+    message.className =
+        "form-msg success";
+
+
+    cancelEditEntry();
+
+    refreshAllAfterDataChange();
+}
+
+function deleteEntry(id){
+    id = Number(id);
+
+    const index = entries.findIndex(e => Number(e.id) === id);
+
+    if(index === -1){
+        alert("⚠️ Data tidak ditemukan atau sudah dihapus.");
+        renderRecommendationData();
+        return;
+    }
+
+    const entry = entries[index];
+    const zone = zones.find(z => z.id === entry.zoneId);
+    const bin = bins.find(b => b.id === entry.binId);
+
+    const label =
+        `${zone ? zone.name : "Zona"} — ` +
+        `${CATEGORY_LABEL[entry.category] || entry.category} — ` +
+        `${Number(entry.weight).toFixed(2)} kg`;
+
+    if(!confirm(
+        `Hapus data timbangan berikut?\n\n` +
+        `${label}\n` +
+        `Tong: ${bin ? bin.code : "-"}\n` +
+        `Bulan: ${entry.month || "-"}\n\n` +
+        `Data akan dihapus dan memengaruhi peta, rekomendasi, serta evaluasi.`
+    )){
+        return;
+    }
+
+    // Hapus berdasarkan ID yang benar, bukan berdasarkan posisi tabel.
+    entries.splice(index, 1);
+
+    saveData();
+
+    // Pastikan ID berikutnya tidak bentrok dengan data yang tersisa.
+    idCounter = entries.length
+        ? Math.max(...entries.map(e => Number(e.id) || 0)) + 1
+        : 1;
+
+    cancelEditEntry();
+    refreshAllAfterDataChange();
+}
+
+function deleteFilteredEntries(){
+    const filtered = getManagedEntries();
+
+    if(filtered.length === 0){
+        alert("Tidak ada data yang sesuai filter untuk dihapus.");
+        return;
+    }
+
+    const ids = new Set(filtered.map(e => Number(e.id)));
+
+    if(!confirm(
+        `Anda akan menghapus ${filtered.length} data yang sedang tampil.\n\n` +
+        `Tindakan ini tidak dapat dibatalkan.\n\n` +
+        `Lanjutkan?`
+    )){
+        return;
+    }
+
+    entries = entries.filter(
+        e => !ids.has(Number(e.id))
+    );
+
+    saveData();
+
+    idCounter = entries.length
+        ? Math.max(...entries.map(e => Number(e.id) || 0)) + 1
+        : 1;
+
+    cancelEditEntry();
+    refreshAllAfterDataChange();
+}
+
+function refreshAllAfterDataChange(){
+    // Perbarui semua bagian yang menggunakan entries.
+    renderRecommendationData();
+    renderRecommendations();
+
+    if(typeof refreshMap === "function"){
+        refreshMap();
+    }
+
+    if(
+        document.getElementById("view-evaluasi") &&
+        document.getElementById("view-evaluasi").classList.contains("active")
+    ){
+        renderEvaluation();
+    }
+}
+
+function cancelEditEntry(){
+    document.getElementById("editPanel").classList.remove("active");
+    document.getElementById("editMessage").textContent = "";
+}
+
+initializeDataManagement();
+
+/* =========================================================
+   CHART
+========================================================= */
+
+let trendChart = null;
+let categoryChart = null;
+
+function renderEvaluation(){
+    const monthly = months.map((month,index) => {
+        const data = entries.filter(
+            e => e.monthIndex === index
+        );
+
+        const total = data.reduce(
+            (sum,e) => sum + Number(e.weight),
+            0
+        );
+
+        const sorted = data.filter(e => e.sorted).length;
+
+        const score = data.length
+            ? (sorted/data.length)*100
+            : 0;
+
+        return {
+            month,
+            total:Math.round(total*10)/10,
+            score:Math.round(score*10)/10
+        };
+    });
+
+    const current = monthly[monthly.length-1];
+    const previous = monthly[monthly.length-2];
+
+    let reduction = 0;
+
+    if(previous.total > 0){
+        reduction =
+            ((previous.total-current.total)/
+            previous.total)*100;
+    }
+
+    const averageScore =
+        monthly.reduce(
+            (sum,item) => sum+item.score,
+            0
+        ) / monthly.length;
+
+    document.getElementById("metricTotal").textContent =
+        current.total.toLocaleString("id-ID") + " kg";
+
+    document.getElementById("metricReduction").textContent =
+        (reduction >= 0 ? "-" : "+") +
+        Math.abs(reduction).toFixed(1) + "%";
+
+    document.getElementById("metricScore").textContent =
+        averageScore.toFixed(1) + "%";
+
+    if(trendChart) trendChart.destroy();
+
+    trendChart = new Chart(
+        document.getElementById("trendChart"),
+        {
+            type:"line",
+            data:{
+                labels:monthly.map(x => x.month),
+                datasets:[
+                    {
+                        label:"Volume Sampah (kg)",
+                        data:monthly.map(x => x.total),
+                        tension:.3,
+                        fill:true
+                    },
+                    {
+                        label:"Skor Pemilahan (%)",
+                        data:monthly.map(x => x.score),
+                        tension:.3,
+                        fill:false
+                    }
+                ]
+            },
+            options:{
+                responsive:true,
+                maintainAspectRatio:false,
+                plugins:{
+                    legend:{position:"bottom"}
+                },
+                scales:{
+                    y:{beginAtZero:true}
+                }
+            }
+        }
+    );
+
+    const totals = {
+        organik:0,
+        nonorganik:0,
+        b3:0
+    };
+
+    entries.forEach(entry => {
+        totals[entry.category] += Number(entry.weight);
+    });
+
+    if(categoryChart) categoryChart.destroy();
+
+    categoryChart = new Chart(
+        document.getElementById("categoryChart"),
+        {
+            type:"doughnut",
+            data:{
+                labels:[
+                    "Organik",
+                    "Nonorganik",
+                    "B3"
+                ],
+                datasets:[
+                    {
+                        data:[
+                            totals.organik,
+                            totals.nonorganik,
+                            totals.b3
+                        ],
+                        backgroundColor:[
+                            "#2f9e44",
+                            "#2471a3",
+                            "#d6483a"
+                        ],
+                        borderColor:"#ffffff",
+                        borderWidth:2
+                    }
+                ]
+            },
+            options:{
+                responsive:true,
+                maintainAspectRatio:false,
+                plugins:{
+                    legend:{position:"bottom"}
+                }
+            }
+        }
+    );
+}
+
+/* =========================================================
+   INITIALIZATION
+========================================================= */
+
+loadData().then(() => {
+    refreshBins();
+    refreshCategories();
+});
+</script>
+
+</body>
+</html>
